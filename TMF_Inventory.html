@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMF Inventory Tracker</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0B0F1A;font-family:system-ui,sans-serif;color:#E2E8F0}
+    input,select,button{font-family:inherit;font-size:13px}
+    .wrap{min-height:100vh;padding:0 0 2rem}
+    .topbar{background:#0A0E18;border-bottom:1px solid #1E3050;padding:10px 20px;display:flex;align-items:center;gap:10px}
+    .logo-circle{width:28px;height:28px;border-radius:50%;background:#F97316;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#000;flex-shrink:0}
+    .topbar-title{font-size:15px;font-weight:600}
+    .topbar-sub{font-size:11px;color:#64748B;margin-top:1px}
+    .badge-connected{background:#0F3A1E;color:#4ADE80;border:1px solid #166534;border-radius:20px;font-size:10px;padding:2px 8px;margin-left:8px}
+    .badge-error{background:#3A0F0F;color:#F87171;border:1px solid #7F1D1D;border-radius:20px;font-size:10px;padding:2px 8px;margin-left:8px}
+    .badge-loading{background:#1A2030;color:#64748B;border:1px solid #1E3050;border-radius:20px;font-size:10px;padding:2px 8px;margin-left:8px}
+    .panel{background:#111827;border:1px solid #1E3050;border-radius:10px;margin:16px;padding:16px 20px}
+    .panel-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .panel-title{font-size:18px;font-weight:600}
+    .panel-sub{font-size:12px;color:#64748B;margin-top:2px}
+    .btn{border-radius:6px;border:1px solid #1E3050;background:#1C2A3A;color:#E2E8F0;font-size:12px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+    .btn:hover{background:#243447}
+    .btn:disabled{opacity:.4;cursor:not-allowed}
+    .btn-orange{background:#F97316;color:#000;border-color:#F97316;font-weight:600}
+    .btn-orange:hover{background:#EA6C0A}
+    .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+    .tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+    .tab{background:none;border:1px solid transparent;border-radius:6px;padding:5px 14px;font-size:12px;cursor:pointer;color:#64748B;transition:all .15s}
+    .tab:hover{background:#1C2A3A;color:#E2E8F0}
+    .tab.active{background:#F97316;color:#000;font-weight:600;border-color:#F97316}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+    .filters input,.filters select{background:#1C2A3A;border:1px solid #1E3050;color:#E2E8F0;border-radius:6px;padding:6px 10px;font-size:12px;outline:none}
+    .filters input:focus,.filters select:focus{border-color:#F97316}
+    .filters input::placeholder{color:#64748B}
+    .filters select option{background:#111827}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th{padding:8px 10px;text-align:left;color:#64748B;font-weight:500;font-size:11px;border-bottom:1px solid #1E3050;cursor:pointer;white-space:nowrap;user-select:none}
+    th:hover{color:#E2E8F0}
+    td{padding:8px 10px;border-bottom:1px solid #0F1929;vertical-align:middle}
+    tr:nth-child(even) td{background:#0F1929}
+    tr:nth-child(odd) td{background:#141E2E}
+    tr:hover td{background:#1A2B40}
+    .part-code{color:#F97316;font-weight:600;font-size:11px}
+    .tx-badge{display:inline-block;background:#1A2030;border:1px solid #2A3550;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:600;color:#F97316}
+    .stat-card{background:#0F1929;border:1px solid #1E3050;border-radius:8px;padding:14px 16px}
+    .stat-label{font-size:11px;color:#64748B;margin-bottom:6px}
+    .stat-val{font-size:22px;font-weight:700}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+    .action-btn{background:none;border:none;cursor:pointer;padding:3px;font-size:14px;border-radius:4px;transition:background .1s}
+    .action-btn:hover{background:#1C2A3A}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal{background:#111827;border:1px solid #1E3050;border-radius:10px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #1E3050}
+    .modal-body{padding:18px}
+    .field{margin-bottom:12px}
+    .field label{display:block;font-size:11px;color:#64748B;margin-bottom:4px}
+    .field input,.field select{width:100%;background:#1C2A3A;border:1px solid #1E3050;color:#E2E8F0;border-radius:6px;padding:7px 10px;font-size:13px;outline:none}
+    .field input:focus,.field select:focus{border-color:#F97316}
+    .field input::placeholder{color:#64748B}
+    .field select option{background:#111827}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+    .empty{text-align:center;padding:3rem;color:#64748B;font-size:13px}
+    .wh-pill{display:inline-block;background:#1A2030;border:1px solid #2A3550;border-radius:4px;padding:1px 7px;font-size:10px;color:#94A3B8}
+    .checkbox{accent-color:#F97316;width:14px;height:14px;cursor:pointer}
+    .toast{position:fixed;bottom:20px;right:20px;background:#1A2030;border:1px solid #1E3050;border-radius:8px;padding:10px 16px;font-size:12px;color:#E2E8F0;z-index:1000;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+    .spinner{width:14px;height:14px;border:2px solid #1E3050;border-top-color:#F97316;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .chart-card{background:#0F1929;border:1px solid #1E3050;border-radius:8px;padding:14px 16px}
+    .chart-title{font-size:12px;font-weight:500;margin-bottom:12px;color:#94A3B8}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect, useMemo } = React;
+const { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } = Recharts;
+
+const SB_URL = "https://vzechjdzwdbsupukrnga.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ6ZWNoamR6d2Ric3VwdWtybmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5MDQ0NTksImV4cCI6MjA5NTQ4MDQ1OX0.bgB9Fd6teffZIEJ-Vx5Lg5Wp4gykdgH1lrSFoZYjHRc";
+const HEADERS = { "Content-Type":"application/json","apikey":SB_KEY,"Authorization":`Bearer ${SB_KEY}`,"Prefer":"return=representation" };
+const API = `${SB_URL}/rest/v1/transactions`;
+
+const toRow = t => ({ id:t.id,part_code:t.partCode,description:t.description,date:t.date,type:t.type,qty:t.qty,count:t.count,cost:t.cost,warehouse:t.warehouse,bpcs_location:t.bpcsLocation,actual_location:t.actualLocation,coo:t.coo });
+const fromRow = r => ({ id:r.id,partCode:r.part_code,description:r.description,date:r.date,type:r.type,qty:r.qty,count:r.count,cost:r.cost,warehouse:r.warehouse,bpcsLocation:r.bpcs_location,actualLocation:r.actual_location,coo:r.coo });
+
+const TX_TYPES = { A:"Material Add",AD:"Assemble/Disassemble",C:"PO Received",H:"KB Received",I:"S.O. Single Issue - Component",MI:"Missed Shipped",RD:"Redesignate - Item Number",T:"Transfer",Y:"Cycle Count Adjustment" };
+const TABS = ["Dashboard","Transactions","Items","Reports"];
+const empty = () => ({ partCode:"",description:"",date:new Date().toISOString().slice(0,10),type:"A",qty:"",count:1,cost:"",warehouse:"",bpcsLocation:"",actualLocation:"",coo:"" });
+
+const tipStyle = { background:"#0F1929",border:"1px solid #1E3050",borderRadius:6,fontSize:11,color:"#E2E8F0" };
+const axisProps = { tick:{fill:"#64748B",fontSize:11},axisLine:false,tickLine:false };
+const gridProps = { stroke:"#1E3050",strokeDasharray:"3 3" };
+
+function App() {
+  const [tab,setTab] = useState("Dashboard");
+  const [txs,setTxs] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [dbStatus,setDbStatus] = useState("loading");
+  const [saving,setSaving] = useState(false);
+  const [toast,setToast] = useState(null);
+  const [showForm,setShowForm] = useState(false);
+  const [form,setForm] = useState(empty());
+  const [editId,setEditId] = useState(null);
+  const [search,setSearch] = useState("");
+  const [filterType,setFilterType] = useState("");
+  const [filterFrom,setFilterFrom] = useState("");
+  const [filterTo,setFilterTo] = useState("");
+  const [sortCol,setSortCol] = useState("date");
+  const [sortDir,setSortDir] = useState("desc");
+  const [selected,setSelected] = useState(new Set());
+  const fileRef = useRef();
+  const toastTimer = useRef();
+
+  const showToast = (msg,err=false) => { setToast({msg,err}); clearTimeout(toastTimer.current); toastTimer.current=setTimeout(()=>setToast(null),3500); };
+
+  const fetchAll = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}?select=*&order=date.desc`,{headers:HEADERS});
+      if(!res.ok) throw new Error(await res.text());
+      setTxs((await res.json()).map(fromRow));
+      setDbStatus("connected");
+    } catch(e) { setDbStatus("error"); showToast("Connection error: "+e.message,true); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(()=>{ fetchAll(); },[]);
+
+  const insertTx = async (entry) => {
+    setSaving(true);
+    try {
+      const res = await fetch(API,{method:"POST",headers:HEADERS,body:JSON.stringify(toRow(entry))});
+      if(!res.ok) throw new Error(await res.text());
+      const [row] = await res.json();
+      setTxs(p=>[fromRow(row),...p]);
+      showToast("Transaction saved.");
+    } catch(e) { showToast("Save failed: "+e.message,true); }
+    finally { setSaving(false); }
+  };
+
+  const updateTx = async (entry) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}?id=eq.${entry.id}`,{method:"PATCH",headers:HEADERS,body:JSON.stringify(toRow(entry))});
+      if(!res.ok) throw new Error(await res.text());
+      const [row] = await res.json();
+      setTxs(p=>p.map(t=>t.id===entry.id?fromRow(row):t));
+      showToast("Transaction updated.");
+    } catch(e) { showToast("Update failed: "+e.message,true); }
+    finally { setSaving(false); }
+  };
+
+  const deleteTx = async (id) => {
+    try {
+      const res = await fetch(`${API}?id=eq.${id}`,{method:"DELETE",headers:{...HEADERS,Prefer:""}});
+      if(!res.ok) throw new Error(await res.text());
+      setTxs(p=>p.filter(t=>t.id!==id));
+      showToast("Deleted.");
+    } catch(e) { showToast("Delete failed: "+e.message,true); }
+  };
+
+  const deleteSelected = async () => {
+    const ids=[...selected];
+    try {
+      const res = await fetch(`${API}?id=in.(${ids.join(",")})`,{method:"DELETE",headers:{...HEADERS,Prefer:""}});
+      if(!res.ok) throw new Error(await res.text());
+      setTxs(p=>p.filter(t=>!selected.has(t.id)));
+      setSelected(new Set());
+      showToast(`Deleted ${ids.length} record${ids.length!==1?"s":""}.`);
+    } catch(e) { showToast("Bulk delete failed: "+e.message,true); }
+  };
+
+  const bulkInsert = async (rows) => {
+    setSaving(true);
+    try {
+      const res = await fetch(API,{method:"POST",headers:HEADERS,body:JSON.stringify(rows.map(toRow))});
+      if(!res.ok) throw new Error(await res.text());
+      const inserted = await res.json();
+      setTxs(p=>[...inserted.map(fromRow),...p]);
+      showToast(`Imported ${inserted.length} rows.`);
+    } catch(e) { showToast("Import failed: "+e.message,true); }
+    finally { setSaving(false); }
+  };
+
+  const submit = () => {
+    if(!form.partCode||!form.date||!form.qty) return;
+    const entry={...form,qty:parseFloat(form.qty)||0,count:parseInt(form.count)||1,cost:parseFloat(form.cost)||0,id:editId||Date.now()};
+    if(editId) updateTx(entry); else insertTx(entry);
+    setEditId(null); setForm(empty()); setShowForm(false);
+  };
+
+  const openEdit = (t) => { setEditId(t.id); setForm({...t,qty:String(t.qty),cost:String(t.cost),count:String(t.count)}); setShowForm(true); };
+
+  const parseCSV = (text) => {
+    const lines=text.trim().split("\n"); if(lines.length<2) return [];
+    const hdr=lines[0].split(",").map(h=>h.trim().replace(/"/g,"").toLowerCase());
+    const map={"part code":"partCode","item":"partCode","description":"description","item description":"description","transaction date":"date","date":"date","transaction type":"type","type":"type","transaction quantity":"qty","qty":"qty","quantity":"qty","transaction count":"count","count":"count","standard cost (usd)":"cost","standard cost":"cost","cost":"cost","warehouse":"warehouse","bpcs location":"bpcsLocation","actual location":"actualLocation","coo":"coo"};
+    return lines.slice(1).filter(l=>l.trim()).map(line=>{
+      const cols=line.split(",").map(c=>c.trim().replace(/"/g,""));
+      const obj={}; hdr.forEach((h,i)=>{ if(map[h]) obj[map[h]]=cols[i]||""; });
+      return {partCode:obj.partCode||"",description:obj.description||"",date:obj.date||new Date().toISOString().slice(0,10),type:(obj.type||"A").toUpperCase(),qty:parseFloat(obj.qty)||0,count:parseInt(obj.count)||1,cost:parseFloat(obj.cost)||0,warehouse:obj.warehouse||"",bpcsLocation:obj.bpcsLocation||"",actualLocation:obj.actualLocation||"",coo:obj.coo||"",id:Date.now()+Math.random()};
+    }).filter(r=>r.partCode);
+  };
+
+  const onFile = (e) => {
+    const file=e.target.files[0]; if(!file) return;
+    const r=new FileReader();
+    r.onload=ev=>bulkInsert(parseCSV(ev.target.result));
+    r.readAsText(file); e.target.value="";
+  };
+
+  const f = k => v => setForm(p=>({...p,[k]:v}));
+
+  const sorted = useMemo(()=>[...txs].sort((a,b)=>{
+    let av=a[sortCol]||"",bv=b[sortCol]||"";
+    if(typeof av==="string") av=av.toLowerCase(); if(typeof bv==="string") bv=bv.toLowerCase();
+    return sortDir==="asc"?(av>bv?1:-1):(av<bv?1:-1);
+  }),[txs,sortCol,sortDir]);
+
+  const filtered = useMemo(()=>sorted.filter(t=>{
+    const s=search.toLowerCase();
+    return(!s||t.partCode.toLowerCase().includes(s)||t.description.toLowerCase().includes(s))&&(!filterType||t.type===filterType)&&(!filterFrom||t.date>=filterFrom)&&(!filterTo||t.date<=filterTo);
+  }),[sorted,search,filterType,filterFrom,filterTo]);
+
+  const totalVal = txs.reduce((s,t)=>s+t.qty*t.cost,0);
+  const byType = Object.keys(TX_TYPES).map(k=>({type:k,count:txs.filter(t=>t.type===k).length,qty:txs.filter(t=>t.type===k).reduce((s,t)=>s+t.qty,0),value:txs.filter(t=>t.type===k).reduce((s,t)=>s+t.qty*t.cost,0)})).filter(r=>r.count>0);
+  const byPart = Object.entries(txs.reduce((acc,t)=>{if(!acc[t.partCode]) acc[t.partCode]={desc:t.description,qty:0,cost:0,count:0,wh:t.warehouse};acc[t.partCode].qty+=t.qty;acc[t.partCode].cost+=t.qty*t.cost;acc[t.partCode].count+=t.count;return acc;},{})).map(([code,v])=>({code,...v})).sort((a,b)=>b.count-a.count);
+  const txByDay = useMemo(()=>{const map={};txs.forEach(t=>{const d=t.date||"?";if(!map[d])map[d]={date:d,count:0,qty:0,value:0};map[d].count++;map[d].qty+=t.qty;map[d].value+=t.qty*t.cost;});return Object.values(map).sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);},[txs]);
+  const txByTypeChart = useMemo(()=>Object.entries(TX_TYPES).map(([k])=>({type:k,count:txs.filter(t=>t.type===k).length,qty:txs.filter(t=>t.type===k).reduce((s,t)=>s+t.qty,0)})).filter(r=>r.count>0),[txs]);
+
+  const thSort = (col,label) => <th onClick={()=>{if(sortCol===col)setSortDir(d=>d==="asc"?"desc":"asc");else{setSortCol(col);setSortDir("asc");}}}>{label}{sortCol===col?(sortDir==="asc"?" ↑":" ↓"):""}</th>;
+
+  const exportCSV = () => {
+    const cols=["id","part_code","description","date","type","qty","count","cost","warehouse","bpcs_location","actual_location","coo"];
+    const rows=[cols.join(","),...txs.map(t=>cols.map(c=>{const v=toRow(t)[c]??"";return `"${String(v).replace(/"/g,'""')}"`;}).join(","))];
+    const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(rows.join("\n"));a.download="transactions.csv";a.click();
+  };
+
+  return (
+    <div className="wrap">
+      <div className="topbar">
+        <div className="logo-circle">T</div>
+        <div>
+          <div className="topbar-title">TMF Inventory Management</div>
+          <div className="topbar-sub">Manage manufacturing inventory.</div>
+        </div>
+        {dbStatus==="loading"&&<span className="badge-loading">⏳ Connecting...</span>}
+        {dbStatus==="connected"&&<span className="badge-connected">● Supabase connected</span>}
+        {dbStatus==="error"&&<span className="badge-error">✕ Connection error</span>}
+        {saving&&<span className="badge-loading"><span className="spinner"></span> Saving...</span>}
+      </div>
+
+      <div className="panel">
+        <div className="panel-header">
+          <div>
+            <div className="panel-title">Inventory Management</div>
+            <div className="panel-sub">Manage parts, locations, and cycle counts &nbsp;·&nbsp; {txs.length.toLocaleString()} records</div>
+          </div>
+          <div className="btn-row">
+            <button className="btn" onClick={fetchAll}>↻ Refresh</button>
+            <button className="btn" onClick={exportCSV}>↓ Export CSV</button>
+            <button className="btn" onClick={()=>fileRef.current.click()} disabled={saving}>↑ Upload CSV</button>
+            <input ref={fileRef} type="file" accept=".csv" style={{display:"none"}} onChange={onFile}/>
+            <button className="btn btn-orange" onClick={()=>{setForm(empty());setEditId(null);setShowForm(true);}}>+ Add Item</button>
+          </div>
+        </div>
+
+        <div className="tabs">
+          {TABS.map(t=><button key={t} className={`tab${tab===t?" active":""}`} onClick={()=>setTab(t)}>{t}</button>)}
+          {selected.size>0&&<button className="btn" style={{marginLeft:"auto",color:"#F87171",borderColor:"#7F1D1D"}} onClick={deleteSelected}>Delete selected ({selected.size})</button>}
+        </div>
+
+        {loading&&<div className="empty"><div className="spinner" style={{margin:"0 auto 8px"}}></div>Loading from Supabase...</div>}
+
+        {!loading&&tab==="Dashboard"&&(
+          <>
+            <div className="stat-grid">
+              <div className="stat-card"><div className="stat-label">Total transactions</div><div className="stat-val">{txs.length.toLocaleString()}</div></div>
+              <div className="stat-card"><div className="stat-label">Unique parts</div><div className="stat-val">{new Set(txs.map(t=>t.partCode)).size.toLocaleString()}</div></div>
+              <div className="stat-card"><div className="stat-label">Total qty moved</div><div className="stat-val">{txs.reduce((s,t)=>s+t.qty,0).toLocaleString()}</div></div>
+              <div className="stat-card"><div className="stat-label">Total value (USD)</div><div className="stat-val">${totalVal.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+            </div>
+            {txs.length===0?<div className="empty">No transactions yet. Upload a CSV or click + Add Item.</div>:(
+              <>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:12}}>
+                  <div className="chart-card">
+                    <div className="chart-title">Transactions over time (last 30 days)</div>
+                    <ResponsiveContainer width="100%" height={180}>
+                      <LineChart data={txByDay} margin={{top:4,right:8,left:-20,bottom:0}}>
+                        <CartesianGrid {...gridProps}/><XAxis dataKey="date" {...axisProps} tickFormatter={v=>v.slice(5)}/><YAxis {...axisProps}/>
+                        <Tooltip contentStyle={tipStyle} labelStyle={{color:"#94A3B8"}}/>
+                        <Line type="monotone" dataKey="count" stroke="#F97316" strokeWidth={2} dot={false} name="Tx count"/>
+                        <Line type="monotone" dataKey="qty" stroke="#60A5FA" strokeWidth={2} dot={false} name="Qty moved"/>
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="chart-card">
+                    <div className="chart-title">Transaction value by day (USD)</div>
+                    <ResponsiveContainer width="100%" height={180}>
+                      <BarChart data={txByDay} margin={{top:4,right:8,left:-20,bottom:0}}>
+                        <CartesianGrid {...gridProps}/><XAxis dataKey="date" {...axisProps} tickFormatter={v=>v.slice(5)}/><YAxis {...axisProps} tickFormatter={v=>"$"+v.toLocaleString()}/>
+                        <Tooltip contentStyle={tipStyle} formatter={v=>"$"+parseFloat(v).toFixed(2)} labelStyle={{color:"#94A3B8"}}/>
+                        <Bar dataKey="value" fill="#F97316" radius={[3,3,0,0]} name="Value (USD)"/>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+                <div className="chart-card">
+                  <div className="chart-title">Quantity moved by transaction type</div>
+                  <ResponsiveContainer width="100%" height={180}>
+                    <BarChart data={txByTypeChart} margin={{top:4,right:8,left:-20,bottom:0}}>
+                      <CartesianGrid {...gridProps}/><XAxis dataKey="type" {...axisProps}/><YAxis {...axisProps}/>
+                      <Tooltip contentStyle={tipStyle} labelFormatter={v=>`${v} – ${TX_TYPES[v]||v}`} labelStyle={{color:"#94A3B8"}}/>
+                      <Bar dataKey="qty" fill="#60A5FA" radius={[3,3,0,0]} name="Qty moved"/>
+                      <Bar dataKey="count" fill="#F97316" radius={[3,3,0,0]} name="Tx count"/>
+                      <Legend wrapperStyle={{fontSize:11,color:"#64748B"}}/>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {!loading&&tab==="Transactions"&&(
+          <>
+            <div className="filters">
+              <input style={{flex:"2 1 150px",minWidth:130}} placeholder="Search part code or description..." value={search} onChange={e=>setSearch(e.target.value)}/>
+              <select style={{flex:"1 1 120px"}} value={filterType} onChange={e=>setFilterType(e.target.value)}>
+                <option value="">All types</option>
+                {Object.entries(TX_TYPES).map(([k,v])=><option key={k} value={k}>{k} – {v}</option>)}
+              </select>
+              <input type="date" style={{flex:"1 1 110px"}} value={filterFrom} onChange={e=>setFilterFrom(e.target.value)}/>
+              <input type="date" style={{flex:"1 1 110px"}} value={filterTo} onChange={e=>setFilterTo(e.target.value)}/>
+              <span style={{fontSize:11,color:"#64748B"}}>{filtered.length} result{filtered.length!==1?"s":""}</span>
+            </div>
+            <div style={{overflowX:"auto"}}>
+              <table style={{minWidth:860}}>
+                <thead><tr>
+                  <th><input type="checkbox" className="checkbox" onChange={e=>setSelected(e.target.checked?new Set(filtered.map(t=>t.id)):new Set())}/></th>
+                  {thSort("partCode","Part code")}
+                  {thSort("description","Description")}
+                  {thSort("type","Type")}
+                  <th style={{textAlign:"right"}}>Qty</th><th style={{textAlign:"right"}}>Count</th>
+                  <th style={{textAlign:"right"}}>Unit price</th><th style={{textAlign:"right"}}>Total value</th>
+                  {thSort("warehouse","Warehouse")}<th>BPCS loc</th><th>Actual loc</th><th>COO</th>
+                  {thSort("date","Date")}<th>Actions</th>
+                </tr></thead>
+                <tbody>
+                  {filtered.length===0&&<tr><td colSpan={14} className="empty">No results</td></tr>}
+                  {filtered.map(t=>(
+                    <tr key={t.id}>
+                      <td><input type="checkbox" className="checkbox" checked={selected.has(t.id)} onChange={e=>{const s=new Set(selected);e.target.checked?s.add(t.id):s.delete(t.id);setSelected(s);}}/></td>
+                      <td><span className="part-code">{t.partCode}</span></td>
+                      <td style={{color:"#94A3B8",maxWidth:180,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.description}</td>
+                      <td><span className="tx-badge">{t.type}</span></td>
+                      <td style={{textAlign:"right"}}>{t.qty.toLocaleString()}</td>
+                      <td style={{textAlign:"right"}}>{t.count}</td>
+                      <td style={{textAlign:"right"}}>${t.cost.toFixed(2)}</td>
+                      <td style={{textAlign:"right",color:"#F97316"}}>${(t.qty*t.cost).toFixed(2)}</td>
+                      <td>{t.warehouse&&<span className="wh-pill">{t.warehouse}</span>}</td>
+                      <td style={{color:"#94A3B8",fontSize:11}}>{t.bpcsLocation}</td>
+                      <td style={{color:"#94A3B8",fontSize:11}}>{t.actualLocation}</td>
+                      <td style={{color:"#94A3B8",fontSize:11}}>{t.coo}</td>
+                      <td style={{color:"#64748B",fontSize:11}}>{t.date}</td>
+                      <td>
+                        <button className="action-btn" title="Edit" onClick={()=>openEdit(t)} style={{color:"#60A5FA"}}>✎</button>
+                        <button className="action-btn" title="Delete" onClick={()=>deleteTx(t.id)} style={{color:"#F87171"}}>✕</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {!loading&&tab==="Items"&&(
+          <>
+            <div style={{fontSize:12,color:"#64748B",marginBottom:10}}>{byPart.length} unique parts</div>
+            <table>
+              <thead><tr><th>Part code</th><th>Description</th><th>Warehouse</th><th style={{textAlign:"right"}}>Tx count</th><th style={{textAlign:"right"}}>Net qty</th><th style={{textAlign:"right"}}>Total value</th></tr></thead>
+              <tbody>
+                {byPart.length===0&&<tr><td colSpan={6} className="empty">No items yet</td></tr>}
+                {byPart.map(p=>(
+                  <tr key={p.code}>
+                    <td><span className="part-code">{p.code}</span></td>
+                    <td style={{color:"#94A3B8"}}>{p.desc}</td>
+                    <td>{p.wh&&<span className="wh-pill">{p.wh}</span>}</td>
+                    <td style={{textAlign:"right"}}>{p.count}</td>
+                    <td style={{textAlign:"right"}}>{p.qty.toLocaleString()}</td>
+                    <td style={{textAlign:"right",color:"#F97316"}}>${p.cost.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+
+        {!loading&&tab==="Reports"&&(
+          <>
+            <div style={{fontSize:13,fontWeight:500,marginBottom:12}}>Transactions by type</div>
+            {byType.length===0?<div className="empty">No data yet.</div>:(
+              <>
+                <table style={{marginBottom:"1.5rem"}}>
+                  <thead><tr><th>Type</th><th>Description</th><th style={{textAlign:"right"}}>Transactions</th><th style={{textAlign:"right"}}>Total qty</th><th style={{textAlign:"right"}}>Total value</th><th style={{textAlign:"right"}}>% of value</th></tr></thead>
+                  <tbody>{byType.map(r=>(
+                    <tr key={r.type}>
+                      <td><span className="tx-badge">{r.type}</span></td>
+                      <td style={{color:"#94A3B8"}}>{TX_TYPES[r.type]}</td>
+                      <td style={{textAlign:"right"}}>{r.count}</td>
+                      <td style={{textAlign:"right"}}>{r.qty.toLocaleString()}</td>
+                      <td style={{textAlign:"right",color:"#F97316"}}>${r.value.toFixed(2)}</td>
+                      <td style={{textAlign:"right"}}>{totalVal>0?((r.value/totalVal)*100).toFixed(1)+"%":"—"}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+                <div style={{fontSize:13,fontWeight:500,marginBottom:10}}>Volume breakdown</div>
+                <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                  {byType.sort((a,b)=>b.count-a.count).map(r=>(
+                    <div key={r.type} style={{display:"flex",alignItems:"center",gap:10}}>
+                      <span className="tx-badge" style={{width:36,textAlign:"center"}}>{r.type}</span>
+                      <div style={{flex:1,background:"#0A1120",borderRadius:4,overflow:"hidden",height:18}}>
+                        <div style={{width:`${txs.length>0?(r.count/txs.length)*100:0}%`,background:"#F97316",height:"100%",borderRadius:4}}/>
+                      </div>
+                      <span style={{fontSize:11,color:"#64748B",width:36}}>{r.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      {showForm&&(
+        <div className="modal-overlay">
+          <div className="modal">
+            <div className="modal-head">
+              <span style={{fontWeight:600,fontSize:15}}>{editId?"Edit transaction":"Add transaction"}</span>
+              <button className="action-btn" onClick={()=>{setShowForm(false);setEditId(null);}} style={{fontSize:18,color:"#64748B"}}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div className="grid2">
+                <div className="field"><label>Part code *</label><input value={form.partCode} onChange={e=>f("partCode")(e.target.value)} placeholder="e.g. @011000XA6"/></div>
+                <div className="field"><label>Transaction date *</label><input type="date" value={form.date} onChange={e=>f("date")(e.target.value)}/></div>
+              </div>
+              <div className="field"><label>Description</label><input value={form.description} onChange={e=>f("description")(e.target.value)} placeholder="Item description"/></div>
+              <div className="field"><label>Transaction type *</label>
+                <select value={form.type} onChange={e=>f("type")(e.target.value)}>
+                  {Object.entries(TX_TYPES).map(([k,v])=><option key={k} value={k}>{k} – {v}</option>)}
+                </select>
+              </div>
+              <div className="grid3">
+                <div className="field"><label>Qty *</label><input type="number" value={form.qty} onChange={e=>f("qty")(e.target.value)} placeholder="0"/></div>
+                <div className="field"><label>Count</label><input type="number" value={form.count} onChange={e=>f("count")(e.target.value)} min={1}/></div>
+                <div className="field"><label>Standard cost (USD)</label><input type="number" value={form.cost} onChange={e=>f("cost")(e.target.value)} placeholder="0.00" step="0.01"/></div>
+              </div>
+              <div className="grid2">
+                <div className="field"><label>Warehouse</label><input value={form.warehouse} onChange={e=>f("warehouse")(e.target.value)} placeholder="e.g. TO"/></div>
+                <div className="field"><label>BPCS location</label><input value={form.bpcsLocation} onChange={e=>f("bpcsLocation")(e.target.value)} placeholder="e.g. TOSHOP"/></div>
+              </div>
+              <div className="grid2">
+                <div className="field"><label>Actual location</label><input value={form.actualLocation} onChange={e=>f("actualLocation")(e.target.value)} placeholder="Actual location"/></div>
+                <div className="field"><label>COO</label><input value={form.coo} onChange={e=>f("coo")(e.target.value)} placeholder="e.g. USA"/></div>
+              </div>
+              <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:8}}>
+                <button className="btn" onClick={()=>{setShowForm(false);setEditId(null);}}>Cancel</button>
+                <button className="btn btn-orange" onClick={submit} disabled={!form.partCode||!form.date||!form.qty||saving}>{editId?"Save changes":"Add transaction"}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast&&(
+        <div className="toast" style={{borderColor:toast.err?"#7F1D1D":"#1E3050"}}>
+          <span style={{fontSize:15}}>{toast.err?"✕":"✓"}</span>{toast.msg}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
